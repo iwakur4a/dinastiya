@@ -1,11 +1,13 @@
 from aiogram import Router, Bot, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
+from aiogram.fsm.context import FSMContext
 
 import app.keyboard as kb
 import app.database.requests as rq
-import external.tmdb_api as mv
 import app.ui as ui
+import external.tmdb_api as mv
+import form.state as st
 
 router = Router()
 
@@ -13,127 +15,131 @@ router = Router()
 @router.message(Command('start'))
 async def get_user_id(message: Message):
     user_id = message.from_user.id
-    print(user_id)
+    await message.answer("коч", reply_markup=kb.menu)
 
 
-@router.message(Command('movie'))
-async def movie(message: Message):
-    parts = message.text.split(maxsplit=1)
-    name_movie = parts[1]
-    data = await mv.search_movie(name_movie)
-    await message.answer("чо тут у нас", reply_markup=kb.build_search_movie(data))
+@router.message(F.text.lower() == "поиск")
+@router.message(Command('search'))
+async def name_movie(message: Message, state: FSMContext):
+    await message.answer("какое название")
+    await state.set_state(st.Form.name)
 
 
-@router.callback_query(F.data.startswith("movie_id:"))
-async def selected_movie(callback: CallbackQuery):
+@router.callback_query(F.data == "movie")
+@router.callback_query(F.data == "tv")
+async def search_movies(callback: CallbackQuery, state: FSMContext):
+    tmdb_type = callback.data
+    await state.update_data(tmdb_type=tmdb_type)
+
+    data_state = await state.get_data()
+    name = data_state["name"]
+
+    data = await mv.search_movie(tmdb_type, name)
+    await callback.message.answer("чо тут у нас", reply_markup=kb.build_search_movie(tmdb_type, data))
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("selected_id:"))
+async def selected_movie(callback: CallbackQuery, state: FSMContext):
     tmdb_id = int(callback.data.split(":")[1])
+    data_state = await state.get_data()
+    tmdb_type = data_state["tmdb_type"]
+    movie_detalis = await mv.get_movie(tmdb_type, tmdb_id)
 
-    movie_detalis = await mv.get_movie(tmdb_id)
-
-    title = movie_detalis.get('title', 'без названия')
-    year = movie_detalis.get('release_date', 'nema')
+    title_name = movie_detalis.get('title') or movie_detalis.get('name')
+    year = movie_detalis.get('release_date', None)
+    first_air_date = movie_detalis.get('first_air_date', None)
+    last_air_date = movie_detalis.get('last_air_date', None)
+    number_of_episodes = movie_detalis.get('number_of_episodes', None)
+    number_of_seasons = movie_detalis.get('number_of_seasons', None)
     overview = movie_detalis.get('overview', 'описание отсутствует.')
-    vote_average = movie_detalis.get('vote_average', 'оценка нема')
-    #genres = movie_detalis.get('genres', 'жанрав нет')
+    vote_average = movie_detalis.get('vote_average', 0.0)
     poster = movie_detalis.get('poster_path', 'none')
     poster_url = f"https://www.themoviedb.org/t/p/w600_and_h900_face{poster}"
 
-    await rq.add_movie(title, year, overview, vote_average, poster_url)
+    await rq.add_movie(
+        tmdb_id,
+        title_name,
+        tmdb_type,
+        year,
+        first_air_date,
+        last_air_date,
+        number_of_episodes,
+        number_of_seasons,
+        overview,
+        vote_average,
+        poster_url,
+    )
 
-    await callback.message.answer(f"{movie_detalis['title']} сохранен")
+    await callback.message.answer(f"{title_name} сохранен")
     await callback.answer()
 
 
-@router.message(Command('tvshow'))
-async def tvshow(message: Message):
-    parts = message.text.split(maxsplit=1)
-    name_tvshow = parts[1]
-    data = await mv.search_tvshow(name_tvshow)
-    await message.answer("чо тут у нас", reply_markup=kb.build_search_tvshow(data))
-
-
-@router.callback_query(F.data.startswith("tvshow_id:"))
-async def selected_tvshow(callback: CallbackQuery):
-    tmdb_id = int(callback.data.split(":")[1])
-
-    tvshow_details = await mv.get_tvshow(tmdb_id)
-
-    title_name = tvshow_details.get('name', 'без названия')
-    first_air_date = tvshow_details.get('first_air_date', 'nezna')
-    last_air_date = tvshow_details.get('last_air_date', 'nezna')
-    number_of_episodes = tvshow_details.get('number_of_episodes', 'nezna')
-    number_of_seasons = tvshow_details.get('number_of_seasons', 'nezna')
-    overview = tvshow_details.get('overview', 'описание отсутствует.')
-    vote_average = tvshow_details.get('vote_average', 'оценка нема')
-    #genres = movie_detalis.get('genres', 'жанрав нет')
-    poster = tvshow_details.get('poster_path', 'none')
-    poster_url = f"https://www.themoviedb.org/t/p/w600_and_h900_face{poster}"
-
-    await rq.add_tvhow(title_name,
-                       first_air_date,
-                       last_air_date,
-                       number_of_episodes,
-                       number_of_seasons,
-                       overview,
-                       vote_average,
-                       poster_url)
-
-    await callback.message.answer(f"{tvshow_details['name']} сохранен")
-    await callback.answer()
-
-
+@router.message(F.text.lower() == "в планах")
 @router.message(Command('list'))
 async def show_movie(message: Message):
     all_movies = await rq.get_movies()
+    is_watched = False
+    await message.answer("списак", reply_markup=kb.build_movie_button(all_movies, is_watched))
 
-    await message.answer("списак", reply_markup=kb.build_movie_button(all_movies))
+
+@router.message(F.text.lower() == "просмотренно")
+async def show_watched_movie(message: Message):
+    all_movies = await rq.get_movies()
+    is_watched = True
+    await message.answer("вот", reply_markup=kb.build_movie_button(all_movies, is_watched))
 
 
 @router.callback_query(F.data.startswith("id:"))
-async def info_movie(callback: CallbackQuery):
+async def info_movie(callback: CallbackQuery, state: FSMContext):
     movie_id = int(callback.data.split(":")[1])
+    await state.update_data(id=movie_id)
+
     movie_detail = await rq.get_movie_details(movie_id)
+    tmdb_type = movie_detail.tmdb_type
+    poster_url = movie_detail.poster_url
 
-    title_name, year, overview, vote_average,  poster_url = movie_detail[0]
-    caption_text = ui.movie_details(title_name, year, vote_average, overview)
-
+    if tmdb_type == "movie":
+        caption_text = ui.movie_details(
+            title_name=movie_detail.title_name,
+            year=movie_detail.year,
+            vote_average=movie_detail.vote_average,
+            overview=movie_detail.overview
+        )
+    else:
+        caption_text = ui.tvshow_details(
+            title_name=movie_detail.title_name,
+            first_air_date=movie_detail.first_air_date,
+            last_air_date=movie_detail.last_air_date,
+            number_of_episodes=movie_detail.number_of_episodes,
+            number_of_seasons=movie_detail.number_of_seasons,
+            vote_average=movie_detail.vote_average,
+            overview=movie_detail.overview
+        )
     await callback.message.answer_photo(
         photo=poster_url,
         caption=caption_text[:1024],
-        parse_mode="HTML"
+        parse_mode="HTML",
+        reply_markup=kb.add_to_watched()
     )
     await callback.answer()
 
 
-@router.message(Command('listtv'))
-async def show_tvshow(message: Message):
-    all_tvshow = await rq.get_tvshow()
+@router.callback_query(F.data == "watched")
+async def add_to_watched(callback: CallbackQuery, state: FSMContext):
+    data_state = await state.get_data()
+    movie_id = data_state["id"]
 
-    await message.answer("списак", reply_markup=kb.build_tvshow_button(all_tvshow))
+    await rq.watched_is_true(movie_id)
 
-
-@router.callback_query(F.data.startswith("tvid:"))
-async def info_tvshow(callback: CallbackQuery):
-    tvshow_id = int(callback.data.split(":")[1])
-    tvshow_detail = await rq.get_tvshow_details(tvshow_id)
-
-    name, first_air_date, last_air_date, number_of_episodes, number_of_seasons, overview, vote_average,  poster_url = tvshow_detail[0]
-    caption_text = ui.tvshow_details(name, first_air_date, last_air_date, number_of_episodes, number_of_seasons, vote_average, overview)
-
-    await callback.message.answer_photo(
-        photo=poster_url,
-        caption=caption_text[:1024],
-        parse_mode="HTML"
-    )
+    await callback.message.answer("добавлно")
     await callback.answer()
 
 
-@router.message(Command('otpravka'))
-async def send(message: Message, bot: Bot):
-    text_to_send = message.text.split(maxsplit=1)[1:]
-    sends = text_to_send[0]
-    cid = 5611231431
-    await bot.send_message(chat_id=cid, text=sends)
+@router.message(st.Form.name, F.text)
+async def name_for_search(message: Message, state: FSMContext):
+    await state.update_data(name=message.text)
+    await message.answer("чо имена", reply_markup=kb.what_search_button())
 
 
 @router.message()

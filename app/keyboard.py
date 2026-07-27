@@ -1,47 +1,54 @@
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-import external.tmdb_api as mv
 
 
-def build_search_movie(data):
+def build_search_movie(tmdb_type, data):
     builder = InlineKeyboardBuilder()
 
     for movie in data["results"]:
-        builder.button(text=f"{movie['title']}({movie['release_date']})", callback_data=f"movie_id:{movie['id']}")
+        if tmdb_type == "movie":
+            builder.button(text=f"{movie['title']}({movie['release_date']})", callback_data=f"selected_id:{movie['id']}")
+        else:
+            builder.button(text=f"{movie['name']}({movie['first_air_date']})", callback_data=f"selected_id:{movie['id']}")
 
     builder.adjust(1)
 
     return builder.as_markup()
 
 
-def build_movie_button(movie_db):
+def build_movie_button(movie_db, is_watched):
     builder = InlineKeyboardBuilder()
 
-    for title_name, movie_id in movie_db:
-        builder.button(text=f"{title_name}", callback_data=f"id:{movie_id}")
+    for movie in movie_db:
+        if movie.is_watched == is_watched:
+            builder.button(text=f"{movie.title_name}", callback_data=f"id:{movie.id}")
 
     builder.adjust(1)
 
     return builder.as_markup()
 
 
-def build_search_tvshow(data):
-    builder = InlineKeyboardBuilder()
-
-    for tvshow in data["results"]:
-        builder.button(text=f"{tvshow['name']}({tvshow['first_air_date']})", callback_data=f"tvshow_id:{tvshow['id']}")
-
-    builder.adjust(1)
-
-    return builder.as_markup()
+def add_to_watched():
+    button = [
+        [InlineKeyboardButton(text="добавить в просмотренно", callback_data="watched")]
+    ]
+    keyboard = InlineKeyboardMarkup(inline_keyboard=button)
+    return keyboard
 
 
-def build_tvshow_button(tvshow_db):
-    builder = InlineKeyboardBuilder()
+def what_search_button():
+    buttons = [
+        [InlineKeyboardButton(text="фильмы/анимефильмы/мультфильмы", callback_data="movie")],
+        [InlineKeyboardButton(text="сериалы/аниме/мультсериалы", callback_data="tv")],
+    ]
+    keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
+    return keyboard
 
-    for name, tvshow_id in tvshow_db:
-        builder.button(text=f"{name}", callback_data=f"tvid:{tvshow_id}")
 
-    builder.adjust(1)
-
-    return builder.as_markup()
+menu = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text='поиск')],
+        [KeyboardButton(text='в планах')], [KeyboardButton(text='просмотренно')]
+    ],
+    resize_keyboard=True
+)

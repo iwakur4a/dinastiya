@@ -1,23 +1,36 @@
 from sqlalchemy import select
 
 from app.database.models import async_session
-from app.database.models import MovieBase, TVShowBase
+from app.database.models import MovieBase
 
 
-async def add_movie(name_movie, year, overview, vote_average, poster_url):
+async def add_movie(tmdb_id,
+                    title_name,
+                    tmdb_type,
+                    year,
+                    first_air_date,
+                    last_air_date,
+                    number_of_episodes,
+                    number_of_seasons,
+                    overview,
+                    vote_average,
+                    poster_url,
+                    ):
     async with async_session() as session:
         movie = await session.scalar(
             select(MovieBase)
-            .where(MovieBase.title_name == name_movie,
-                   MovieBase.year == year,
-                   MovieBase.overview == overview,
-                   MovieBase.vote_average == vote_average,
-                   MovieBase.poster_url == poster_url)
+            .where(MovieBase.tmdb_id == tmdb_id)
                    )
 
         if not movie:
-            session.add(MovieBase(title_name=name_movie,
+            session.add(MovieBase(tmdb_id=tmdb_id,
+                                  title_name=title_name,
+                                  tmdb_type=tmdb_type,
                                   year=year,
+                                  first_air_date=first_air_date,
+                                  last_air_date=last_air_date,
+                                  number_of_episodes=number_of_episodes,
+                                  number_of_seasons=number_of_seasons,
                                   overview=overview,
                                   vote_average=vote_average,
                                   poster_url=poster_url)
@@ -27,7 +40,7 @@ async def add_movie(name_movie, year, overview, vote_average, poster_url):
 
 async def get_movies():
     async with async_session() as session:
-        result = await session.execute(select(MovieBase.title_name, MovieBase.id))
+        result = await session.execute(select(MovieBase.is_watched, MovieBase.title_name, MovieBase.id))
 
         return result.all()
 
@@ -36,66 +49,25 @@ async def get_movie_details(movie_id: int):
     async with async_session() as session:
         movie = await session.execute(
             select(MovieBase.title_name,
+                   MovieBase.tmdb_type,
                    MovieBase.year,
+                   MovieBase.first_air_date,
+                   MovieBase.last_air_date,
+                   MovieBase.number_of_episodes,
+                   MovieBase.number_of_seasons,
                    MovieBase.overview,
                    MovieBase.vote_average,
                    MovieBase.poster_url).where(MovieBase.id == movie_id)
                    )
 
-    return movie.all()
+    return movie.first()
 
 
-async def add_tvhow(title_name,
-                    first_air_date,
-                    last_air_date,
-                    number_of_episodes,
-                    number_of_seasons,
-                    overview,
-                    vote_average,
-                    poster_url):
+async def watched_is_true(movie_id: int):
     async with async_session() as session:
-        tvshow = await session.scalar(
-            select(TVShowBase)
-            .where(TVShowBase.title_name == title_name,
-                   TVShowBase.first_air_date == first_air_date,
-                   TVShowBase.last_air_date == last_air_date,
-                   TVShowBase.number_of_episodes == number_of_episodes,
-                   TVShowBase.number_of_seasons == number_of_seasons,
-                   TVShowBase.overview == overview,
-                   TVShowBase.vote_average == vote_average,
-                   TVShowBase.poster_url == poster_url))
+        movie = await session.get(MovieBase, movie_id)
 
-        if not tvshow:
-            session.add(TVShowBase(title_name=title_name,
-                                   first_air_date=first_air_date,
-                                   last_air_date=last_air_date,
-                                   number_of_episodes=number_of_episodes,
-                                   number_of_seasons=number_of_seasons,
-                                   overview=overview,
-                                   vote_average=vote_average,
-                                   poster_url=poster_url)
-                        )
+        if movie:
+            movie.is_watched = True
+
             await session.commit()
-
-
-async def get_tvshow():
-    async with async_session() as session:
-        result = await session.execute(select(TVShowBase.title_name, TVShowBase.id))
-
-        return result.all()
-
-
-async def get_tvshow_details(tvshow_id: int):
-    async with async_session() as session:
-        tvshow = await session.execute(
-            select(TVShowBase.title_name,
-                   TVShowBase.first_air_date,
-                   TVShowBase.last_air_date,
-                   TVShowBase.number_of_episodes,
-                   TVShowBase.number_of_seasons,
-                   TVShowBase.overview,
-                   TVShowBase.vote_average,
-                   TVShowBase.poster_url).where(TVShowBase.id == tvshow_id)
-                   )
-
-    return tvshow.all()
