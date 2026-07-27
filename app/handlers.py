@@ -1,4 +1,4 @@
-from aiogram import Router, Bot, F
+from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
@@ -14,7 +14,6 @@ router = Router()
 
 @router.message(Command('start'))
 async def get_user_id(message: Message):
-    user_id = message.from_user.id
     await message.answer("коч", reply_markup=kb.menu)
 
 
