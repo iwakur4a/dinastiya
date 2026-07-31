@@ -71,3 +71,13 @@ async def watched_is_true(movie_id: int):
             movie.is_watched = True
 
             await session.commit()
+
+
+async def delete_from_db(movie_id):
+    async with async_session() as session:
+        movie = await session.get(MovieBase, movie_id)
+
+        if movie:
+            await session.delete(movie)
+
+            await session.commit()
