@@ -1,12 +1,15 @@
 from aiogram.fsm.state import State, StatesGroup
 
 
+# Хранит основные состояния для процесса поиска и выбора элемента.
 class Form(StatesGroup):
     name = State()
     tmdb_type = State()
     id = State()
+    is_watched = State()
 
 
+# Хранит данные о фильме или сериале в процессе работы с состоянием.
 class Movie(StatesGroup):
     tmdb_id = State()
     title_name = State()

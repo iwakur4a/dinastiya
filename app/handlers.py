@@ -2,6 +2,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
+import asyncio
 
 import app.keyboard as kb
 import app.database.requests as rq
@@ -12,24 +13,31 @@ import form.state as st
 router = Router()
 
 
+# Обрабатывает команду /start и отправляет приветственное сообщение пользователю.
 @router.message(Command('start'))
 async def get_user_id(message: Message):
     await message.answer("коч", reply_markup=kb.menu)
 
 
+# Показывает главное меню пользователю.
 @router.message(F.text.lower() == "меню")
 @router.message(Command('menu'))
 async def build_menu(message: Message):
     await message.answer(text="меню", reply_markup=kb.build_menu_button())
 
 
+# Запускает процесс поиска, запрашивая у пользователя название фильма или сериала.
 @router.callback_query(F.data == "search")
 async def name_movie(callback: CallbackQuery, state: FSMContext):
-    await callback.message.answer("какое название")
+    temp = await callback.message.answer("какое название")
     await state.set_state(st.Form.name)
     await callback.answer()
 
+    await asyncio.sleep(3)
+    await temp.delete()
 
+
+# Ищет фильмы или сериалы по названию в TMDB и показывает список результатов.
 @router.callback_query(F.data == "movie")
 @router.callback_query(F.data == "tv")
 async def search_movies(callback: CallbackQuery, state: FSMContext):
@@ -41,16 +49,18 @@ async def search_movies(callback: CallbackQuery, state: FSMContext):
     name = data_state["name"]
 
     data = await mv.search_movie(data_state["tmdb_type"], name)
-    await callback.message.answer("чо тут у нас", reply_markup=kb.build_search_movie(data_state["tmdb_type"], data))
+    await callback.message.edit_text("чо тут у нас", reply_markup=kb.build_search_movie(data_state["tmdb_type"], data))
     await callback.answer()
 
 
+# Возвращает пользователя в главное меню.
 @router.callback_query(F.data == "menu")
 async def back_to_menu(callback: CallbackQuery):
-    await callback.message.answer("меню", reply_markup=kb.build_menu_button())
+    await callback.message.edit_text("меню", reply_markup=kb.build_menu_button())
     await callback.answer()
 
 
+# Показывает подробную информацию о выбранном фильме или сериале и сохраняет его данные в состояние.
 @router.callback_query(F.data.startswith("selected_id:"))
 async def selected_movie(callback: CallbackQuery, state: FSMContext):
     tmdb_id = int(callback.data.split(":")[1])
@@ -99,13 +109,15 @@ async def selected_movie(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
+# Возвращает пользователя к списку найденных результатов.
 @router.callback_query(F.data == "back")
-async def back_to_movies(callback: CallbackQuery, state: FSMContext):
-    await search_movies(callback, state)
+async def back_to_movies(callback: CallbackQuery):
+    await callback.message.delete()
 
     await callback.answer()
 
 
+# Добавляет выбранный фильм или сериал в список сохранённых элементов.
 @router.callback_query(F.data == "add_to_list")
 async def add_to_list(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
@@ -134,30 +146,41 @@ async def add_to_list(callback: CallbackQuery, state: FSMContext):
         vote_average,
         poster_url,
     )
-    await callback.message.answer(f"{title_name} сохранен")
+    temp = await callback.message.answer(f"{title_name} сохранен")
     await callback.answer()
 
+    await asyncio.sleep(2)
+    await temp.delete()
 
+
+# Показывает список элементов, которые ещё не отмечены как просмотренные.
 @router.callback_query(F.data == "planned")
-async def show_movie(callback: CallbackQuery):
+async def show_movie(callback: CallbackQuery, state: FSMContext):
     all_movies = await rq.get_movies()
     is_watched = False
-    await callback.message.answer("списак", reply_markup=kb.build_movie_button(all_movies, is_watched))
+    await state.update_data(is_watched=is_watched)
+    await callback.message.edit_text("списак", reply_markup=kb.build_movie_button(all_movies, is_watched))
     await callback.answer()
 
 
+# Показывает список уже просмотренных элементов.
 @router.callback_query(F.data == "watched")
-async def show_watched_movie(callback: CallbackQuery):
+async def show_watched_movie(callback: CallbackQuery, state: FSMContext):
     all_movies = await rq.get_movies()
     is_watched = True
-    await callback.message.answer("вот", reply_markup=kb.build_movie_button(all_movies, is_watched))
+    await state.update_data(is_watched=is_watched)
+    await callback.message.edit_text("вот", reply_markup=kb.build_movie_button(all_movies, is_watched))
     await callback.answer()
 
 
+# Показывает подробности по конкретному элементу из списка.
 @router.callback_query(F.data.startswith("id:"))
 async def info_movie(callback: CallbackQuery, state: FSMContext):
     movie_id = int(callback.data.split(":")[1])
     await state.update_data(id=movie_id)
+
+    data = await state.get_data()
+    is_watched = data["is_watched"]
 
     movie_detail = await rq.get_movie_details(movie_id)
     tmdb_type = movie_detail.tmdb_type
@@ -184,11 +207,12 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
         photo=poster_url,
         caption=caption_text[:1024],
         parse_mode="HTML",
-        reply_markup=kb.add_to_watched()
+        reply_markup=kb.add_to_watched(is_watched)
     )
     await callback.answer()
 
 
+# Отмечает элемент как просмотренный.
 @router.callback_query(F.data == "add_to_watched")
 async def add_to_watched(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
@@ -196,27 +220,43 @@ async def add_to_watched(callback: CallbackQuery, state: FSMContext):
 
     await rq.watched_is_true(movie_id)
 
-    await callback.message.answer("добавлно")
+    temp = await callback.message.answer("добавлно")
     await callback.answer()
 
+    await asyncio.sleep(2)
+    await temp.delete()
 
+
+# Удаляет элемент из списка сохранённых.
 @router.callback_query(F.data == "delete")
 async def delete_from_list(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
     movie_id = data_state["id"]
 
     await rq.delete_from_db(movie_id)
+    await callback.message.delete()
 
-    await callback.message.answer("удалено")
+    temp = await callback.message.answer("удалено")
     await callback.answer()
 
+    await asyncio.sleep(2)
+    await temp.delete()
 
+
+# Сохраняет имя пользователя для последующего поиска.
 @router.message(st.Form.name, F.text)
 async def name_for_search(message: Message, state: FSMContext):
     await state.update_data(name=message.text)
     await message.answer("чо имена", reply_markup=kb.what_search_button())
 
 
+@router.callback_query(F.data == "back_to_what")
+async def back_to_what_search(callback: CallbackQuery):
+    await callback.message.edit_reply_markup("чо имена", reply_markup=kb.what_search_button())
+    await callback.answer()
+
+
+# Обрабатывает все остальные сообщения, которые не попали в другие обработчики.
 @router.message()
 async def any_message(message: Message):
     print(message.text)

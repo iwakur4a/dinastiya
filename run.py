@@ -12,6 +12,7 @@ load_dotenv()
 TOKEN = os.getenv("TOKEN")
 
 
+# Запускает бота, создаёт таблицы базы данных и включает обработчики.
 async def main():
     await async_main()
     bot = Bot(token=TOKEN)
@@ -22,7 +23,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.DEBUG)
     try:
         asyncio.run(main())
     except KeyboardInterrupt:

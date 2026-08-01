@@ -1,8 +1,31 @@
-def movie_details(title_name, year, vote_average, overview):
-    text = f"{title_name} ({year})\n\n\n⭐️Рейтинг: {vote_average}\n\n🎭Жанры: \n\n📝Описание: {overview}"
+# Формирует текстовое описание для карточки фильма.
+def movie_details(title_name,
+                  year,
+                  vote_average,
+                  overview):
+    text = (
+        f"<b>{title_name} ({year[:4]})</b>\n\n"
+        f"⭐️<b>Рейтинг</b>: {vote_average:.1f}/10\n"
+        f"📝<b>Описание</b>: {overview}"
+    )
     return text
 
 
-def tvshow_details(title_name, first_air_date, last_air_date, number_of_episodes, number_of_seasons, vote_average, overview):
-    text = f"{title_name}\n\n\n🤩Начало: {first_air_date}\n☠️Конец: {last_air_date}\n\n⌛️Количество серий: {number_of_episodes}\n⏳Количество сезонов: {number_of_seasons}\n\n⭐️Рейтинг: {vote_average}\n\n📝Описание: {overview}"
+# Формирует текстовое описание для карточки сериала.
+def tvshow_details(title_name,
+                   first_air_date,
+                   last_air_date,
+                   number_of_episodes,
+                   number_of_seasons,
+                   vote_average,
+                   overview):
+    text = (
+        f"<b>{title_name}</b>\n\n"
+        f"🤩<b>Начало</b>: {first_air_date}\n"
+        f"☠️<b>Конец</b>: {last_air_date}\n\n"
+        f"⌛️<b>Количество серий</b>: {number_of_episodes}\n"
+        f"⏳<b>Количество сезонов</b>: {number_of_seasons}\n\n"
+        f"⭐️<b>Рейтинг</b>: {vote_average:.1f}/10\n"
+        f"📝<b>Описание</b>: {overview}"
+    )
     return text

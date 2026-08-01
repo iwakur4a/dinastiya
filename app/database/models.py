@@ -9,10 +9,12 @@ engine = create_async_engine(url='sqlite+aiosqlite:///db.sqlite3')
 async_session = async_sessionmaker(engine)
 
 
+# Базовый класс для всех моделей SQLAlchemy.
 class Base(DeclarativeBase):
     pass
 
 
+# Описывает пользователя бота и его Telegram ID.
 class User(Base):
     __tablename__ = 'users'
 
@@ -21,6 +23,7 @@ class User(Base):
     name: Mapped[str]
 
 
+# Хранит информацию о сохранённых фильмах и сериалах.
 class MovieBase(Base):
     __tablename__ = "movie"
 
@@ -42,6 +45,7 @@ class MovieBase(Base):
         return f"MovieBase(id={self.id}, title_name={self.title_name}, year={self.year}, overview={self.overview}, poster_url={self.poster_url}, vote_average={self.vote_average})"
 
 
+# Создаёт таблицы базы данных при запуске приложения.
 async def async_main():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

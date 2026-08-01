@@ -4,6 +4,7 @@ from app.database.models import async_session
 from app.database.models import MovieBase
 
 
+# Сохраняет фильм или сериал в базу, если он ещё не добавлен.
 async def add_movie(tmdb_id,
                     title_name,
                     tmdb_type,
@@ -38,6 +39,7 @@ async def add_movie(tmdb_id,
             await session.commit()
 
 
+# Получает список элементов из базы данных для отображения пользователю.
 async def get_movies():
     async with async_session() as session:
         result = await session.execute(select(MovieBase.is_watched, MovieBase.title_name, MovieBase.id))
@@ -45,6 +47,7 @@ async def get_movies():
         return result.all()
 
 
+# Возвращает полные детали конкретного элемента по его ID.
 async def get_movie_details(movie_id: int):
     async with async_session() as session:
         movie = await session.execute(
@@ -63,6 +66,7 @@ async def get_movie_details(movie_id: int):
     return movie.first()
 
 
+# Помечает элемент как просмотренный.
 async def watched_is_true(movie_id: int):
     async with async_session() as session:
         movie = await session.get(MovieBase, movie_id)
@@ -73,6 +77,7 @@ async def watched_is_true(movie_id: int):
             await session.commit()
 
 
+# Удаляет элемент из базы данных.
 async def delete_from_db(movie_id):
     async with async_session() as session:
         movie = await session.get(MovieBase, movie_id)
