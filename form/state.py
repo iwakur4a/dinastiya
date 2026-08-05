@@ -19,6 +19,7 @@ class Movie(StatesGroup):
     last_air_date = State()
     number_of_episodes = State()
     number_of_seasons = State()
+    genres = State()
     overview = State()
     vote_average = State()
     poster_url = State()

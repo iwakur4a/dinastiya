@@ -2,10 +2,17 @@
 def movie_details(title_name,
                   year,
                   vote_average,
+                  genres,
                   overview):
+    genre = []
+    for g in genres:
+        genre.append(g['name'])
+    genre = ", ".join(genre)
+
     text = (
         f"<b>{title_name} ({year[:4]})</b>\n\n"
         f"⭐️<b>Рейтинг</b>: {vote_average:.1f}/10\n"
+        f"🎭<b>Жанры</b>: {genre}\n"
         f"📝<b>Описание</b>: {overview}"
     )
     return text
@@ -18,13 +25,20 @@ def tvshow_details(title_name,
                    number_of_episodes,
                    number_of_seasons,
                    vote_average,
+                   genres,
                    overview):
+    genre = []
+    for g in genres:
+        genre.append(g['name'])
+    genre = ", ".join(genre)
+
     text = (
         f"<b>{title_name}</b>\n\n"
         f"🤩<b>Начало</b>: {first_air_date}\n"
         f"☠️<b>Конец</b>: {last_air_date}\n\n"
         f"⌛️<b>Количество серий</b>: {number_of_episodes}\n"
         f"⏳<b>Количество сезонов</b>: {number_of_seasons}\n\n"
+        f"🎭<b>Жанры</b>: {genre}\n"
         f"⭐️<b>Рейтинг</b>: {vote_average:.1f}/10\n"
         f"📝<b>Описание</b>: {overview}"
     )

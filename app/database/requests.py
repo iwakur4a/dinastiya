@@ -8,11 +8,13 @@ from app.database.models import MovieBase
 async def add_movie(tmdb_id,
                     title_name,
                     tmdb_type,
+                    belongs_to_collection,
                     year,
                     first_air_date,
                     last_air_date,
                     number_of_episodes,
                     number_of_seasons,
+                    genres,
                     overview,
                     vote_average,
                     poster_url,
@@ -27,11 +29,13 @@ async def add_movie(tmdb_id,
             session.add(MovieBase(tmdb_id=tmdb_id,
                                   title_name=title_name,
                                   tmdb_type=tmdb_type,
+                                  belongs_to_collection=belongs_to_collection,
                                   year=year,
                                   first_air_date=first_air_date,
                                   last_air_date=last_air_date,
                                   number_of_episodes=number_of_episodes,
                                   number_of_seasons=number_of_seasons,
+                                  genres=genres,
                                   overview=overview,
                                   vote_average=vote_average,
                                   poster_url=poster_url)
@@ -42,7 +46,7 @@ async def add_movie(tmdb_id,
 # Получает список элементов из базы данных для отображения пользователю.
 async def get_movies():
     async with async_session() as session:
-        result = await session.execute(select(MovieBase.is_watched, MovieBase.title_name, MovieBase.id))
+        result = await session.execute(select(MovieBase.is_watched, MovieBase.title_name, MovieBase.id, MovieBase.belongs_to_collection))
 
         return result.all()
 
@@ -58,6 +62,7 @@ async def get_movie_details(movie_id: int):
                    MovieBase.last_air_date,
                    MovieBase.number_of_episodes,
                    MovieBase.number_of_seasons,
+                   MovieBase.genres,
                    MovieBase.overview,
                    MovieBase.vote_average,
                    MovieBase.poster_url).where(MovieBase.id == movie_id)

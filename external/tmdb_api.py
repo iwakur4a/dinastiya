@@ -1,4 +1,5 @@
 import os
+import random
 import aiohttp
 from dotenv import load_dotenv
 
@@ -31,4 +32,21 @@ async def get_movie(tmdb_type, movie_id):
 
     async with aiohttp.ClientSession() as session:
         async with session.get(movie_url, headers=HEADERS) as response:
+            return await response.json()
+
+
+async def get_random_movie(tmdb_type, genre):
+    page = random.randint(1, 11)
+    url = f"{BASE_URL}/discover/{tmdb_type}?&language=ru-RU&page={page}&sort_by=popularity.desc&with_genres={genre}"
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers=HEADERS) as response:
+            return await response.json()
+
+
+async def get_genre(tmdb_type):
+    url = f"{BASE_URL}/genre/{tmdb_type}/list?language=ru"
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers=HEADERS) as response:
             return await response.json()

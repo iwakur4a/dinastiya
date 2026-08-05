@@ -6,8 +6,9 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 def build_menu_button():
     buttons = [
         [InlineKeyboardButton(text="поиск🔎", callback_data="search")],
-        [InlineKeyboardButton(text="в планах🗓", callback_data="planned")],
-        [InlineKeyboardButton(text="просмотренно👀", callback_data="watched")]
+        [InlineKeyboardButton(text="в планах🗓", callback_data="planned"),
+         InlineKeyboardButton(text="просмотренно👀", callback_data="watched")],
+        [InlineKeyboardButton(text="рандом🎲", callback_data="random")]
     ]
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
     return keyboard
@@ -46,12 +47,42 @@ def movie_details():
 def build_movie_button(movie_db, is_watched):
     builder = InlineKeyboardBuilder()
 
+    seen_collections = set()
+
     for movie in movie_db:
+        collection = movie.belongs_to_collection
         if movie.is_watched == is_watched:
-            builder.button(text=f"{movie.title_name}", callback_data=f"id:{movie.id}")
+            if collection is None:
+                builder.button(text=f"{movie.title_name}", callback_data=f"id:{movie.id}")
+            else:
+                key = collection.get('id')
+                if key in seen_collections:
+                    continue
+
+                seen_collections.add(key)
+                label = collection.get('name')
+                builder.button(
+                    text=label,
+                    callback_data=f"collection:{key}"
+                )
 
     builder.button(text="меню📑", callback_data="menu")
 
+    builder.adjust(1)
+
+    return builder.as_markup()
+
+
+def build_collection_items_button(items, is_watched):
+    builder = InlineKeyboardBuilder()
+
+    for movie in items:
+        if movie.is_watched == is_watched:
+            builder.button(
+                text=movie.title_name,
+                callback_data=f"id:{movie.id}"
+            )
+    builder.button(text="назад🔙", callback_data="back_to_list")
     builder.adjust(1)
 
     return builder.as_markup()
@@ -86,6 +117,31 @@ def what_search_button():
     ]
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
     return keyboard
+
+
+def what_random_button():
+    buttons = [
+        [InlineKeyboardButton(text="фильмы/анимефильмы/мультфильмы🎥", callback_data="random_movie")],
+        [InlineKeyboardButton(text="сериалы/аниме/мультсериалы📺", callback_data="random_tv")],
+        [InlineKeyboardButton(text="меню📑", callback_data="menu")]
+    ]
+    keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
+    return keyboard
+
+
+def what_genre_for_random(data):
+    builder = InlineKeyboardBuilder()
+
+    for g in data['genres']:
+        genre_id = g["id"]
+        genre_name = g["name"]
+        builder.button(text=genre_name, callback_data=f"genre_id: {genre_id}")
+
+    builder.adjust(2)
+
+    builder.button(text="меню📑", callback_data="menu")
+
+    return builder.as_markup()
 
 
 # Базовая клавиатура с кнопкой меню для быстрого доступа.
