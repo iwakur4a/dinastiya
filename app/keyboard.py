@@ -5,10 +5,11 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 # Создаёт основное меню с кнопками поиска, списка в планах и просмотренных.
 def build_menu_button():
     buttons = [
-        [InlineKeyboardButton(text="поиск🔎", callback_data="search")],
+        [InlineKeyboardButton(text="поиск🔎", callback_data="search"),
+         InlineKeyboardButton(text="рандом🎲", callback_data="random")],
         [InlineKeyboardButton(text="в планах🗓", callback_data="planned"),
          InlineKeyboardButton(text="просмотренно👀", callback_data="watched")],
-        [InlineKeyboardButton(text="рандом🎲", callback_data="random")]
+        [InlineKeyboardButton(text="плейлисты📋", callback_data="playlist")]
     ]
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
     return keyboard
@@ -95,11 +96,13 @@ def add_to_watched(is_watched):
     if is_watched is True:
         button = [
                 [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
+                [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
                 [InlineKeyboardButton(text="назад🔙", callback_data="back")]
             ]
     else:
         button = [
                 [InlineKeyboardButton(text="добавить в просмотренно✅", callback_data="add_to_watched", style="success")],
+                [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
                 [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
                 [InlineKeyboardButton(text="назад🔙", callback_data="back")]
             ]
@@ -140,6 +143,47 @@ def what_genre_for_random(data):
     builder.adjust(2)
 
     builder.button(text="меню📑", callback_data="menu")
+
+    return builder.as_markup()
+
+
+def build_playlists_buttons(data):
+    builder = InlineKeyboardBuilder()
+
+    for playlist in data:
+        builder.button(text=f"{playlist.name}", callback_data=f"playlist_id:{playlist.id}")
+
+    builder.adjust(1)
+
+    builder.button(text="создать плейлист📝", callback_data="create_playlist")
+    builder.button(text="меню📑", callback_data="menu")
+
+    return builder.as_markup()
+
+
+def build_playlist_for_add(data):
+    builder = InlineKeyboardBuilder()
+
+    for playlist in data:
+        builder.button(text=f"{playlist.name}", callback_data=f"playlist_add_id:{playlist.id}")
+
+    builder.adjust(1)
+
+    builder.button(text="меню📑", callback_data="menu")
+
+    return builder.as_markup()
+
+
+def build_movie_in_playlist_button(data):
+    builder = InlineKeyboardBuilder()
+
+    for movie in data:
+        builder.button(text=f"{movie.title_name}",
+                       callback_data=f"id:{movie.id}")
+
+    builder.button(text="назад🔙", callback_data="playlist")
+
+    builder.adjust(1)
 
     return builder.as_markup()
 

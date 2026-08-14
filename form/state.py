@@ -7,6 +7,7 @@ class Form(StatesGroup):
     tmdb_type = State()
     id = State()
     is_watched = State()
+    playlist_name = State()
 
 
 # Хранит данные о фильме или сериале в процессе работы с состоянием.

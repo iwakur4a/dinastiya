@@ -14,15 +14,6 @@ class Base(DeclarativeBase):
     pass
 
 
-# Описывает пользователя бота и его Telegram ID.
-class User(Base):
-    __tablename__ = 'users'
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    tg_id = mapped_column(BigInteger)
-    name: Mapped[str]
-
-
 # Хранит информацию о сохранённых фильмах и сериалах.
 class MovieBase(Base):
     __tablename__ = "movie"
@@ -45,6 +36,22 @@ class MovieBase(Base):
 
     def __repr__(self) -> str:
         return f"MovieBase(id={self.id}, title_name={self.title_name}, year={self.year}, overview={self.overview}, poster_url={self.poster_url}, vote_average={self.vote_average})"
+
+
+class Playlist(Base):
+    __tablename__ = "playlist"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column()
+
+
+class PlaylistItem(Base):
+    __tablename__ = "playlist_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    playlist_id: Mapped[int] = mapped_column()
+    movie_id: Mapped[int] = mapped_column()
+
 
 # Создаёт таблицы базы данных при запуске приложения.
 async def async_main():

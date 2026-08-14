@@ -47,7 +47,7 @@ async def search_movies(callback: CallbackQuery, state: FSMContext):
         await state.update_data(tmdb_type=tmdb_type)
 
     data_state = await state.get_data()
-    name = data_state["name"]
+    name = data_state.get("name")
 
     data = await mv.search_movie(data_state["tmdb_type"], name)
     await callback.message.edit_text("чо тут у нас", reply_markup=kb.build_search_movie(data_state["tmdb_type"], data))
@@ -66,7 +66,7 @@ async def back_to_menu(callback: CallbackQuery):
 async def selected_movie(callback: CallbackQuery, state: FSMContext):
     tmdb_id = int(callback.data.split(":")[1])
     data_state = await state.get_data()
-    tmdb_type = data_state["tmdb_type"]
+    tmdb_type = data_state.get("tmdb_type")
     movie_detalis = await mv.get_movie(tmdb_type, tmdb_id)
 
     title_name = movie_detalis.get('title') or movie_detalis.get('name')
@@ -164,19 +164,19 @@ async def back_to_movies(callback: CallbackQuery):
 @router.callback_query(F.data == "add_to_list")
 async def add_to_list(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
-    tmdb_id = data_state["tmdb_id"]
-    title_name = data_state["title_name"]
-    tmdb_type = data_state["tmdb_type"]
-    belongs_to_collection = data_state["belongs_to_collection"]
-    year = data_state["year"]
-    first_air_date = data_state["first_air_date"]
-    last_air_date = data_state["last_air_date"]
-    number_of_episodes = data_state["number_of_episodes"]
-    number_of_seasons = data_state["number_of_seasons"]
-    genres = data_state["genres"]
-    overview = data_state["overview"]
-    vote_average = data_state["vote_average"]
-    poster_url = data_state["poster_url"]
+    tmdb_id = data_state.get("tmdb_id")
+    title_name = data_state.get("title_name")
+    tmdb_type = data_state.get("tmdb_type")
+    belongs_to_collection = data_state.get("belongs_to_collection")
+    year = data_state.get("year")
+    first_air_date = data_state.get("first_air_date")
+    last_air_date = data_state.get("last_air_date")
+    number_of_episodes = data_state.get("number_of_episodes")
+    number_of_seasons = data_state.get("number_of_seasons")
+    genres = data_state.get("genres")
+    overview = data_state.get("overview")
+    vote_average = data_state.get("vote_average")
+    poster_url = data_state.get("poster_url")
 
     await rq.add_movie(
         tmdb_id,
@@ -250,7 +250,7 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
     await state.update_data(id=movie_id)
 
     data = await state.get_data()
-    is_watched = data["is_watched"]
+    is_watched = data.get("is_watched", False)
 
     movie_detail = await rq.get_movie_details(movie_id)
     tmdb_type = movie_detail.tmdb_type
@@ -301,7 +301,7 @@ async def back_to_saved_list(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "add_to_watched")
 async def add_to_watched(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
-    movie_id = data_state["id"]
+    movie_id = data_state.get("id")
 
     await rq.watched_is_true(movie_id)
 
@@ -316,7 +316,7 @@ async def add_to_watched(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "delete")
 async def delete_from_list(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
-    movie_id = data_state["id"]
+    movie_id = data_state.get("id")
 
     await rq.delete_from_db(movie_id)
     await callback.message.delete()
@@ -328,11 +328,66 @@ async def delete_from_list(callback: CallbackQuery, state: FSMContext):
     await temp.delete()
 
 
+@router.callback_query(F.data == "playlist")
+async def show_playlists(callback: CallbackQuery):
+    data = await rq.get_playlists()
+
+    await callback.message.edit_text("плейлисты", reply_markup=kb.build_playlists_buttons(data))
+    await callback.answer()
+
+
+@router.callback_query(F.data == "create_playlist")
+async def create_playlist(callback: CallbackQuery, state: FSMContext):
+    temp = await callback.message.answer("какое название")
+    await state.set_state(st.Form.playlist_name)
+    await callback.answer()
+
+    await asyncio.sleep(3)
+    await temp.delete()
+
+
+@router.callback_query(F.data == "add_to_playlist")
+async def add_to_playlist(callback: CallbackQuery):
+    data = await rq.get_playlists()
+    await callback.message.answer("плейлисты", reply_markup=kb.build_playlist_for_add(data))   
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("playlist_add_id:"))
+async def add_movie_to_playlist(callback: CallbackQuery, state: FSMContext):
+    playlist_id = int(callback.data.split(":")[1])
+    data_state = await state.get_data()
+    movie_id = data_state.get("id")
+
+    await rq.add_movie_to_playlist(playlist_id, movie_id)
+    await callback.message.answer("добавлено")
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("playlist_id:"))
+async def show_movie_in_playlist(callback: CallbackQuery):
+    playlist_id = int(callback.data.split(":")[1])
+    data = await rq.get_playlist_movies(playlist_id)
+
+    await callback.message.edit_text("spisak", reply_markup=kb.build_movie_in_playlist_button(data))
+    await callback.answer()
+
+
+
 # Сохраняет имя пользователя для последующего поиска.
 @router.message(st.Form.name, F.text)
 async def name_for_search(message: Message, state: FSMContext):
     await state.update_data(name=message.text)
     await message.answer("чо имена", reply_markup=kb.what_search_button())
+
+
+@router.message(st.Form.playlist_name, F.text)
+async def name_for_playlist(message: Message, state: FSMContext):
+    await state.update_data(playlist_name=message.text)
+    await rq.create_playlist(message.text)
+    temp = await message.answer("плейлист создан")
+    await asyncio.sleep(3)
+    await temp.delete()
 
 
 @router.callback_query(F.data == "back_to_what")
