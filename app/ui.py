@@ -15,7 +15,7 @@ def movie_details(title_name,
         f"🎭<b>Жанры</b>: {genre}\n"
         f"📝<b>Описание</b>: {overview}"
     )
-    return text
+    return text[:1024]
 
 
 # Формирует текстовое описание для карточки сериала.
@@ -42,4 +42,4 @@ def tvshow_details(title_name,
         f"⭐️<b>Рейтинг</b>: {vote_average:.1f}/10\n"
         f"📝<b>Описание</b>: {overview}"
     )
-    return text
+    return text[:1024]

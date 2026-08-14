@@ -349,7 +349,7 @@ async def create_playlist(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "add_to_playlist")
 async def add_to_playlist(callback: CallbackQuery):
     data = await rq.get_playlists()
-    await callback.message.answer("плейлисты", reply_markup=kb.build_playlist_for_add(data))   
+    await callback.message.answer("плейлисты", reply_markup=kb.build_playlist_for_add(data))
     await callback.answer()
 
 
@@ -371,7 +371,6 @@ async def show_movie_in_playlist(callback: CallbackQuery):
 
     await callback.message.edit_text("spisak", reply_markup=kb.build_movie_in_playlist_button(data))
     await callback.answer()
-
 
 
 # Сохраняет имя пользователя для последующего поиска.
