@@ -142,7 +142,7 @@ def what_genre_for_random(data):
 
     builder.adjust(2)
 
-    builder.button(text="меню📑", callback_data="menu")
+    builder.button(text="назад🔙", callback_data="random")
 
     return builder.as_markup()
 

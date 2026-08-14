@@ -116,7 +116,7 @@ async def selected_movie(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "random")
 async def random_movie(callback: CallbackQuery):
-    await callback.message.answer("чо имена", reply_markup=kb.what_random_button())
+    await callback.message.edit_text("чо имена", reply_markup=kb.what_random_button())
     await callback.answer()
 
 
@@ -359,9 +359,12 @@ async def add_movie_to_playlist(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
     movie_id = data_state.get("id")
 
+    temp = await callback.message.answer("добавлено")
     await rq.add_movie_to_playlist(playlist_id, movie_id)
-    await callback.message.answer("добавлено")
     await callback.answer()
+
+    await asyncio.sleep(3)
+    await temp.delete()
 
 
 @router.callback_query(F.data.startswith("playlist_id:"))
@@ -369,7 +372,7 @@ async def show_movie_in_playlist(callback: CallbackQuery):
     playlist_id = int(callback.data.split(":")[1])
     data = await rq.get_playlist_movies(playlist_id)
 
-    await callback.message.edit_text("spisak", reply_markup=kb.build_movie_in_playlist_button(data))
+    await callback.message.edit_text("плейлитсы", reply_markup=kb.build_movie_in_playlist_button(data))
     await callback.answer()
 
 
@@ -391,7 +394,7 @@ async def name_for_playlist(message: Message, state: FSMContext):
 
 @router.callback_query(F.data == "back_to_what")
 async def back_to_what_search(callback: CallbackQuery):
-    await callback.message.edit_reply_markup("чо имена", reply_markup=kb.what_search_button())
+    await callback.message.edit_text("чо имена", reply_markup=kb.what_search_button())
     await callback.answer()
 
 
