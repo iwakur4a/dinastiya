@@ -14,6 +14,7 @@ async def add_movie(tmdb_id,
                     last_air_date,
                     number_of_episodes,
                     number_of_seasons,
+                    runtime,
                     genres,
                     overview,
                     vote_average,
@@ -35,6 +36,7 @@ async def add_movie(tmdb_id,
                                   last_air_date=last_air_date,
                                   number_of_episodes=number_of_episodes,
                                   number_of_seasons=number_of_seasons,
+                                  runtime=runtime,
                                   genres=genres,
                                   overview=overview,
                                   vote_average=vote_average,
@@ -62,6 +64,7 @@ async def get_movie_details(movie_id: int):
                    MovieBase.last_air_date,
                    MovieBase.number_of_episodes,
                    MovieBase.number_of_seasons,
+                   MovieBase.runtime,
                    MovieBase.genres,
                    MovieBase.overview,
                    MovieBase.vote_average,
@@ -133,6 +136,14 @@ async def get_playlist_movies(playlist_id):
         return result.scalars().all()
 
 
+async def movie_in_playlist(movie_id):
+    async with async_session() as session:
+        movie: int = await session.scalar(
+            select(PlaylistItem.movie_id).where(PlaylistItem.movie_id == movie_id)
+        )
+    return bool(movie)
+
+
 async def remove_movie_from_playlist(playlist_id, movie_id):
     async with async_session() as session:
         item = await session.scalar(
@@ -141,4 +152,14 @@ async def remove_movie_from_playlist(playlist_id, movie_id):
         )
         if item:
             await session.delete(item)
+            await session.commit()
+
+
+async def remove_playlist(playlist_id):
+    async with async_session() as session:
+        playlist = await session.get(Playlist, playlist_id)
+
+        if playlist:
+            await session.delete(playlist)
+
             await session.commit()

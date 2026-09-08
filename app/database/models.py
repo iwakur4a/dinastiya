@@ -28,6 +28,7 @@ class MovieBase(Base):
     last_air_date: Mapped[Optional[str]] = mapped_column()
     number_of_episodes: Mapped[Optional[int]] = mapped_column()
     number_of_seasons: Mapped[Optional[int]] = mapped_column()
+    runtime: Mapped[int] = mapped_column()
     genres: Mapped[list[str]] = mapped_column(JSON)
     overview: Mapped[str] = mapped_column()
     vote_average: Mapped[float] = mapped_column()

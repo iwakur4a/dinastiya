@@ -90,22 +90,37 @@ def build_collection_items_button(items, is_watched):
 
 
 # Создаёт кнопки для работы с элементом из списка: отметить как просмотренный или удалить.
-def add_to_watched(is_watched):
+def add_to_watched(is_watched, in_playlist):
     button = []
 
     if is_watched is True:
-        button = [
-                [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
-                [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
-                [InlineKeyboardButton(text="назад🔙", callback_data="back")]
-            ]
+        if in_playlist is False:
+            button = [
+                    [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
+                    [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
+                    [InlineKeyboardButton(text="назад🔙", callback_data="back")]
+                ]
+        else:
+            button = [
+                    [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
+                    [InlineKeyboardButton(text="удалить из плейлиста", callback_data="delete_from_playlist", style="danger")],
+                    [InlineKeyboardButton(text="назад🔙", callback_data="back")]
+                ]
     else:
-        button = [
-                [InlineKeyboardButton(text="добавить в просмотренно✅", callback_data="add_to_watched", style="success")],
-                [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
-                [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
-                [InlineKeyboardButton(text="назад🔙", callback_data="back")]
-            ]
+        if in_playlist is False:
+            button = [
+                    [InlineKeyboardButton(text="добавить в просмотренно✅", callback_data="add_to_watched", style="success")],
+                    [InlineKeyboardButton(text="добавить в плейлист", callback_data="add_to_playlist", style="success")],
+                    [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
+                    [InlineKeyboardButton(text="назад🔙", callback_data="back")]
+                ]
+        else:
+            button = [
+                    [InlineKeyboardButton(text="добавить в просмотренно✅", callback_data="add_to_watched", style="success")],
+                    [InlineKeyboardButton(text="удалить из плейлиста", callback_data="delete_from_playlist", style="danger")],
+                    [InlineKeyboardButton(text="удалить❌", callback_data="delete", style="danger")],
+                    [InlineKeyboardButton(text="назад🔙", callback_data="back")]
+                ]
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=button)
     return keyboard
@@ -167,20 +182,34 @@ def build_playlist_for_add(data):
     for playlist in data:
         builder.button(text=f"{playlist.name}", callback_data=f"playlist_add_id:{playlist.id}")
 
-    builder.adjust(1)
+    builder.adjust(2)
 
     builder.button(text="меню📑", callback_data="menu")
 
     return builder.as_markup()
 
 
-def build_movie_in_playlist_button(data):
+def build_playlist_for_delete(data):
+    builder = InlineKeyboardBuilder()
+
+    for playlist in data:
+        builder.button(text=f"{playlist.name}", callback_data=f"playlist_delete_id:{playlist.id}")
+
+    builder.adjust(2)
+
+    builder.button(text="меню📑", callback_data="menu")
+
+    return builder.as_markup()
+
+
+def build_movie_in_playlist_button(data, playlist_id):
     builder = InlineKeyboardBuilder()
 
     for movie in data:
         builder.button(text=f"{movie.title_name}",
                        callback_data=f"id:{movie.id}")
 
+    builder.button(text="удалить плейлист", callback_data=f"delete_playlist:{playlist_id}")
     builder.button(text="назад🔙", callback_data="playlist")
 
     builder.adjust(1)

@@ -76,6 +76,7 @@ async def selected_movie(callback: CallbackQuery, state: FSMContext):
     last_air_date = movie_detalis.get('last_air_date', None)
     number_of_episodes = movie_detalis.get('number_of_episodes', None)
     number_of_seasons = movie_detalis.get('number_of_seasons', None)
+    runtime = movie_detalis.get('runtime') or movie_detalis.get('episode_run_time')
     genres = movie_detalis.get('genres', None)
     overview = movie_detalis.get('overview', 'описание отсутствует.')
     vote_average = movie_detalis.get('vote_average', 0.0)
@@ -92,6 +93,7 @@ async def selected_movie(callback: CallbackQuery, state: FSMContext):
         last_air_date=last_air_date,
         number_of_episodes=number_of_episodes,
         number_of_seasons=number_of_seasons,
+        runtime=runtime,
         genres=genres,
         overview=overview,
         vote_average=vote_average,
@@ -101,13 +103,13 @@ async def selected_movie(callback: CallbackQuery, state: FSMContext):
     if tmdb_type == "movie":
         await callback.message.answer_photo(photo=poster_url,
                                             caption=ui.movie_details(
-                                                title_name, year, vote_average, genres, overview),
+                                                title_name, year, vote_average, runtime, genres, overview),
                                             parse_mode="HTML",
                                             reply_markup=kb.movie_details())
     else:
         await callback.message.answer_photo(photo=poster_url,
                                             caption=ui.tvshow_details(
-                                                title_name, first_air_date, last_air_date, number_of_episodes, number_of_seasons, vote_average, genres, overview),
+                                                title_name, first_air_date, last_air_date, number_of_episodes, number_of_seasons, runtime, vote_average, genres, overview),
                                             parse_mode="HTML",
                                             reply_markup=kb.movie_details())
 
@@ -173,6 +175,7 @@ async def add_to_list(callback: CallbackQuery, state: FSMContext):
     last_air_date = data_state.get("last_air_date")
     number_of_episodes = data_state.get("number_of_episodes")
     number_of_seasons = data_state.get("number_of_seasons")
+    runtime = data_state.get('runtime')
     genres = data_state.get("genres")
     overview = data_state.get("overview")
     vote_average = data_state.get("vote_average")
@@ -188,6 +191,7 @@ async def add_to_list(callback: CallbackQuery, state: FSMContext):
         last_air_date,
         number_of_episodes,
         number_of_seasons,
+        runtime,
         genres,
         overview,
         vote_average,
@@ -252,6 +256,8 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     is_watched = data.get("is_watched", False)
 
+    in_playlist = await rq.movie_in_playlist(movie_id)
+
     movie_detail = await rq.get_movie_details(movie_id)
     tmdb_type = movie_detail.tmdb_type
     poster_url = movie_detail.poster_url
@@ -261,6 +267,7 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
             title_name=movie_detail.title_name,
             year=movie_detail.year,
             vote_average=movie_detail.vote_average,
+            runtime=movie_detail.runtime,
             genres=movie_detail.genres,
             overview=movie_detail.overview
         )
@@ -271,6 +278,7 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
             last_air_date=movie_detail.last_air_date,
             number_of_episodes=movie_detail.number_of_episodes,
             number_of_seasons=movie_detail.number_of_seasons,
+            runtime=movie_detail.runtime,
             vote_average=movie_detail.vote_average,
             genres=movie_detail.genres,
             overview=movie_detail.overview
@@ -279,7 +287,7 @@ async def info_movie(callback: CallbackQuery, state: FSMContext):
         photo=poster_url,
         caption=caption_text[:1024],
         parse_mode="HTML",
-        reply_markup=kb.add_to_watched(is_watched)
+        reply_markup=kb.add_to_watched(is_watched, in_playlist)
     )
     await callback.answer()
 
@@ -353,6 +361,13 @@ async def add_to_playlist(callback: CallbackQuery):
     await callback.answer()
 
 
+@router.callback_query(F.data == "delete_from_playlist")
+async def delete_from_playlist(callback: CallbackQuery):
+    data = await rq.get_playlists()
+    await callback.message.answer("плейлисты", reply_markup=kb.build_playlist_for_delete(data))
+    await callback.answer()
+
+
 @router.callback_query(F.data.startswith("playlist_add_id:"))
 async def add_movie_to_playlist(callback: CallbackQuery, state: FSMContext):
     playlist_id = int(callback.data.split(":")[1])
@@ -367,12 +382,33 @@ async def add_movie_to_playlist(callback: CallbackQuery, state: FSMContext):
     await temp.delete()
 
 
+@router.callback_query(F.data.startswith("playlist_delete_id:"))
+async def delete_movie_from_playlist(callback: CallbackQuery, state: FSMContext):
+    playlist_id = int(callback.data.split(":")[1])
+    data_state = await state.get_data()
+    movie_id = data_state.get("id")
+
+    temp = await callback.message.answer("удалено")
+    await rq.remove_movie_from_playlist(playlist_id, movie_id)
+    await callback.answer()
+
+    await asyncio.sleep(3)
+    await temp.delete()
+
+
 @router.callback_query(F.data.startswith("playlist_id:"))
 async def show_movie_in_playlist(callback: CallbackQuery):
     playlist_id = int(callback.data.split(":")[1])
     data = await rq.get_playlist_movies(playlist_id)
 
-    await callback.message.edit_text("плейлитсы", reply_markup=kb.build_movie_in_playlist_button(data))
+    await callback.message.edit_text("плейлитсы", reply_markup=kb.build_movie_in_playlist_button(data, playlist_id))
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("delete_playlist:"))
+async def delete_this_playlist(callback: CallbackQuery):
+    playlist_id = int(callback.data.split(":")[1])
+    await rq.remove_playlist(playlist_id)
     await callback.answer()
 
 
