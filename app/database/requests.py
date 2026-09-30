@@ -163,3 +163,11 @@ async def remove_playlist(playlist_id):
             await session.delete(playlist)
 
             await session.commit()
+
+
+async def get_playlist_name(playlist_id):
+    async with async_session() as session:
+        name = await session.scalar(
+            select(Playlist.name).where(Playlist.id == playlist_id)
+        )
+        return name

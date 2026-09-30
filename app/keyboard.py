@@ -131,7 +131,7 @@ def what_search_button():
     buttons = [
         [InlineKeyboardButton(text="фильмы/анимефильмы/мультфильмы🎥", callback_data="movie")],
         [InlineKeyboardButton(text="сериалы/аниме/мультсериалы📺", callback_data="tv")],
-        [InlineKeyboardButton(text="меню📑", callback_data="menu")]
+        [InlineKeyboardButton(text="меню📑", callback_data="menu_from_search")]
     ]
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
     return keyboard
@@ -141,7 +141,7 @@ def what_random_button():
     buttons = [
         [InlineKeyboardButton(text="фильмы/анимефильмы/мультфильмы🎥", callback_data="random_movie")],
         [InlineKeyboardButton(text="сериалы/аниме/мультсериалы📺", callback_data="random_tv")],
-        [InlineKeyboardButton(text="меню📑", callback_data="menu")]
+        [InlineKeyboardButton(text="меню📑", callback_data="menu_from_search")]
     ]
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
     return keyboard

@@ -17,7 +17,7 @@ router = Router()
 # Обрабатывает команду /start и отправляет приветственное сообщение пользователю.
 @router.message(Command('start'))
 async def get_user_id(message: Message):
-    await message.answer("коч", reply_markup=kb.menu)
+    await message.answer("приве", reply_markup=kb.build_menu_button())
 
 
 # Показывает главное меню пользователю.
@@ -30,12 +30,9 @@ async def build_menu(message: Message):
 # Запускает процесс поиска, запрашивая у пользователя название фильма или сериала.
 @router.callback_query(F.data == "search")
 async def name_movie(callback: CallbackQuery, state: FSMContext):
-    temp = await callback.message.answer("какое название")
+    await callback.message.answer("какое название для поиска")
     await state.set_state(st.Form.name)
     await callback.answer()
-
-    await asyncio.sleep(3)
-    await temp.delete()
 
 
 # Ищет фильмы или сериалы по названию в TMDB и показывает список результатов.
@@ -58,6 +55,12 @@ async def search_movies(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "menu")
 async def back_to_menu(callback: CallbackQuery):
     await callback.message.edit_text("меню", reply_markup=kb.build_menu_button())
+    await callback.answer()
+
+
+@router.callback_query(F.data == "menu_from_search")
+async def back_to_menu_from_search(callback: CallbackQuery):
+    await callback.message.answer("меню", reply_markup=kb.build_menu_button())
     await callback.answer()
 
 
@@ -197,11 +200,8 @@ async def add_to_list(callback: CallbackQuery, state: FSMContext):
         vote_average,
         poster_url,
     )
-    temp = await callback.message.answer(f"{title_name} сохранен")
+    await callback.message.answer(f"{title_name} сохранен")
     await callback.answer()
-
-    await asyncio.sleep(2)
-    await temp.delete()
 
 
 # Показывает список элементов, которые ещё не отмечены как просмотренные.
@@ -313,11 +313,8 @@ async def add_to_watched(callback: CallbackQuery, state: FSMContext):
 
     await rq.watched_is_true(movie_id)
 
-    temp = await callback.message.answer("добавлно")
+    await callback.message.answer("добавлно")
     await callback.answer()
-
-    await asyncio.sleep(2)
-    await temp.delete()
 
 
 # Удаляет элемент из списка сохранённых.
@@ -329,11 +326,8 @@ async def delete_from_list(callback: CallbackQuery, state: FSMContext):
     await rq.delete_from_db(movie_id)
     await callback.message.delete()
 
-    temp = await callback.message.answer("удалено")
+    await callback.message.answer("удалено")
     await callback.answer()
-
-    await asyncio.sleep(2)
-    await temp.delete()
 
 
 @router.callback_query(F.data == "playlist")
@@ -346,12 +340,9 @@ async def show_playlists(callback: CallbackQuery):
 
 @router.callback_query(F.data == "create_playlist")
 async def create_playlist(callback: CallbackQuery, state: FSMContext):
-    temp = await callback.message.answer("какое название")
+    await callback.message.answer("какое название для плейлиста")
     await state.set_state(st.Form.playlist_name)
     await callback.answer()
-
-    await asyncio.sleep(3)
-    await temp.delete()
 
 
 @router.callback_query(F.data == "add_to_playlist")
@@ -374,12 +365,9 @@ async def add_movie_to_playlist(callback: CallbackQuery, state: FSMContext):
     data_state = await state.get_data()
     movie_id = data_state.get("id")
 
-    temp = await callback.message.answer("добавлено")
+    await callback.message.answer("добавлено")
     await rq.add_movie_to_playlist(playlist_id, movie_id)
     await callback.answer()
-
-    await asyncio.sleep(3)
-    await temp.delete()
 
 
 @router.callback_query(F.data.startswith("playlist_delete_id:"))
@@ -388,20 +376,18 @@ async def delete_movie_from_playlist(callback: CallbackQuery, state: FSMContext)
     data_state = await state.get_data()
     movie_id = data_state.get("id")
 
-    temp = await callback.message.answer("удалено")
+    await callback.message.answer("удалено")
     await rq.remove_movie_from_playlist(playlist_id, movie_id)
     await callback.answer()
-
-    await asyncio.sleep(3)
-    await temp.delete()
 
 
 @router.callback_query(F.data.startswith("playlist_id:"))
 async def show_movie_in_playlist(callback: CallbackQuery):
     playlist_id = int(callback.data.split(":")[1])
     data = await rq.get_playlist_movies(playlist_id)
+    name = await rq.get_playlist_name(playlist_id)
 
-    await callback.message.edit_text("плейлитсы", reply_markup=kb.build_movie_in_playlist_button(data, playlist_id))
+    await callback.message.edit_text(name, reply_markup=kb.build_movie_in_playlist_button(data, playlist_id))
     await callback.answer()
 
 
@@ -409,7 +395,10 @@ async def show_movie_in_playlist(callback: CallbackQuery):
 async def delete_this_playlist(callback: CallbackQuery):
     playlist_id = int(callback.data.split(":")[1])
     await rq.remove_playlist(playlist_id)
-    await callback.answer()
+    await callback.message.answer("плейлист удален")
+    data = await rq.get_playlists()
+
+    await callback.message.answer("плейлисты", reply_markup=kb.build_playlists_buttons(data))
 
 
 # Сохраняет имя пользователя для последующего поиска.
@@ -423,9 +412,10 @@ async def name_for_search(message: Message, state: FSMContext):
 async def name_for_playlist(message: Message, state: FSMContext):
     await state.update_data(playlist_name=message.text)
     await rq.create_playlist(message.text)
-    temp = await message.answer("плейлист создан")
-    await asyncio.sleep(3)
-    await temp.delete()
+    await message.answer("плейлист создан")
+    data = await rq.get_playlists()
+
+    await message.answer("плейлисты", reply_markup=kb.build_playlists_buttons(data))
 
 
 @router.callback_query(F.data == "back_to_what")
